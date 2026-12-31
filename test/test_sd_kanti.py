@@ -30,6 +30,12 @@ def send(proc, text):
     proc.stdin.flush()
 
 
+def accepted(proc):
+    """The two answers that the real server waits for before it reads any event."""
+    assert proc.stdout.readline() == "202 OK RECEIVING MESSAGE\n"
+    assert proc.stdout.readline() == "200 OK SPEAKING\n"
+
+
 def main():
     binary = sys.argv[1]
     sent_path = sys.argv[2]
@@ -67,7 +73,7 @@ def main():
         # 2) LIST VOICES
         send(proc, "LIST VOICES\n")
         lines = read_until(proc, "200 OK VOICE LIST SENT")
-        assert any("kanti-tiny\ten\tnone" in l for l in lines)
+        assert any("Kanti Tiny\ten-US\tnone" in l for l in lines)
 
         # 3) SET & AUDIO
         send(proc, "SET\nrate=0\nvolume=100\n.\n")
@@ -84,7 +90,7 @@ def main():
             if payload.startswith("."):
                 payload = "." + payload
             send(proc, f"SPEAK\n{payload}\n.\n")
-            read_until(proc, "200 OK RECEIVING DATA")
+            accepted(proc)
             read_until(proc, "701 BEGIN")
             read_until(proc, "702 END")
 
@@ -98,7 +104,7 @@ def main():
         if os.path.exists(pcm_file):
             os.unlink(pcm_file)
         send(proc, 'SPEAK\n<speak>Hello <mark name="mid1"/> world.</speak>\n.\n')
-        read_until(proc, "200 OK RECEIVING DATA")
+        accepted(proc)
         read_until(proc, "701 BEGIN")
         mark_lines = read_until(proc, "700 INDEX MARK")
         assert "700-mid1" in mark_lines, f"missing index mark in {mark_lines}"
@@ -112,7 +118,7 @@ def main():
             send(proc, "SET\n" + settings + ".\n")
             read_until(proc, "203 OK SETTINGS RECEIVED")
             send(proc, f"{command}\n{data}\n.\n")
-            read_until(proc, "200 OK RECEIVING DATA")
+            accepted(proc)
             read_until(proc, "701 BEGIN")
             read_until(proc, "702 END")
             return os.path.getsize(pcm_file) / 48000 if os.path.exists(pcm_file) else 0.0
@@ -133,9 +139,13 @@ def main():
         assert full > plain * 1.5, "punctuation_mode=all reads nothing more"
         heard("punctuation_mode=none\n", "SPEAK", "ok")
 
+        assert heard("spelling_mode=on\n", "SPEAK", "tea") > heard("spelling_mode=off\n", "SPEAK", "tea") * 1.5
+        assert heard("cap_let_recogn=spell\n", "CHAR", "B") > heard("cap_let_recogn=none\n", "CHAR", "B") * 1.5
+
         # A STOP right behind the SPEAK is not lost.
         for _ in range(50):
             send(proc, f"SPEAK\n{line} {line} {line}\n.\nSTOP\n")
+            accepted(proc)
             assert read_until(proc, "70")[-1].startswith("701")
             assert read_until(proc, "70")[-1].startswith("703"), "STOP was lost"
 
@@ -145,7 +155,7 @@ def main():
         send(proc, "SET\nrate=50\nvolume=50\n.\n")
         read_until(proc, "203 OK SETTINGS RECEIVED")
         send(proc, "KEY\nshift_a\n.\n")
-        read_until(proc, "200 OK RECEIVING DATA")
+        accepted(proc)
         read_until(proc, "701 BEGIN")
         read_until(proc, "702 END")
         assert os.path.getsize(pcm_file) > 0, "KEY utterance produced no audio"
@@ -157,7 +167,7 @@ def main():
             os.unlink(pcm_file)
         long_text = " ".join(sentences[:6])
         send(proc, f"SPEAK\n{long_text}\n.\n")
-        read_until(proc, "200 OK RECEIVING DATA")
+        accepted(proc)
         read_until(proc, "701 BEGIN")
         send(proc, "STOP\n")
         end_line = proc.stdout.readline().rstrip("\r\n")

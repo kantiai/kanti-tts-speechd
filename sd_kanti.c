@@ -45,6 +45,8 @@ typedef struct {
     int pitch;   /* -100 .. 100 */
     int volume;  /* -100 .. 100 (100 = 1.0x bit-exact) */
     int punctuation; /* 0 none, 1 some, 2 most, 3 all */
+    int spelling;    /* read letter by letter */
+    int say_capital; /* say "capital" before a capital letter */
     uint32_t seed;
     char audio_method[64];
     char alsa_device[128];
@@ -288,17 +290,36 @@ static int is_read_out(char c, int mode) {
     return 0;
 }
 
+/* Appends the spoken form of one character. A small "a" alone would be read as the article. */
+static size_t put_char(char *out, char c, int say_capital) {
+    const char *name = char_name(c);
+    if (name) return (size_t)sprintf(out, "%s", name);
+    unsigned char u = (unsigned char)c;
+    return (size_t)sprintf(out, "%s%c", say_capital && isupper(u) ? "capital " : "", toupper(u));
+}
+
 /* Returns the text to speak: single characters by name, punctuation as the mode asks. Free the result. */
-static char *prepare_text(const char *src, int kind, int mode) {
+static char *prepare_text(const char *src, int kind, const sd_settings *set) {
     size_t n = strlen(src);
+    int mode = set->punctuation;
     if (kind == 2 && n == 1) {
-        const char *name = char_name(src[0]);
-        if (name) return strdup(name);
-        /* A small "a" would be read as the article. */
-        char letter[2] = { (char)toupper((unsigned char)src[0]), 0 };
-        return strdup(letter);
+        char one[32];
+        put_char(one, src[0], set->say_capital);
+        return strdup(one);
     }
-    if (kind == 2 && strcasecmp(src, "space") == 0) return strdup("space");
+    if (kind == 0 && set->spelling) {
+        char *letters = (char *)malloc(n * 20 + 1);
+        if (!letters) return NULL;
+        size_t o = 0;
+        for (size_t i = 0; i < n; i++) {
+            if (isspace((unsigned char)src[i])) continue;
+            if ((unsigned char)src[i] >= 128) { letters[o++] = src[i]; continue; } /* part of a longer letter */
+            if (o) o += (size_t)sprintf(letters + o, ", ");
+            o += put_char(letters + o, src[i], set->say_capital);
+        }
+        letters[o] = 0;
+        return letters;
+    }
     char *out = (char *)malloc(n * 20 + 1);
     if (!out) return NULL;
     size_t o = 0;
@@ -504,7 +525,7 @@ static void *worker_main(void *arg) {
         int vol = sd->settings.volume;
         int rate = sd->settings.rate;
         int pitch = sd->settings.pitch;
-        int punctuation = sd->settings.punctuation;
+        sd_settings set = sd->settings;
         uint32_t seed = sd->settings.seed;
         pthread_mutex_unlock(&sd->mu);
 
@@ -553,7 +574,7 @@ static void *worker_main(void *arg) {
                 if (sink.fp) fflush(sink.fp);
                 sd_reply_mark(plan.items[i].text);
             } else {
-                char *text = prepare_text(plan.items[i].text, kind, punctuation);
+                char *text = prepare_text(plan.items[i].text, kind, &set);
                 if (text) (void)kanti_stream(text, seed, sd_stream_cb, &ctx);
                 free(text);
             }
@@ -664,6 +685,10 @@ static void read_kv_block(FILE *in, sd_state *sd) {
             sd->settings.pitch = atoi(v);
         } else if (strcmp(k, "volume") == 0) {
             sd->settings.volume = atoi(v);
+        } else if (strcmp(k, "spelling_mode") == 0) {
+            sd->settings.spelling = !strcmp(v, "on");
+        } else if (strcmp(k, "cap_let_recogn") == 0) {
+            sd->settings.say_capital = !strcmp(v, "spell") || !strcmp(v, "icon");
         } else if (strcmp(k, "punctuation_mode") == 0) {
             sd->settings.punctuation = !strcmp(v, "all") ? 3 : !strcmp(v, "most") ? 2 : !strcmp(v, "some") ? 1 : 0;
         } else if (strcmp(k, "audio_output_method") == 0) {
@@ -726,23 +751,20 @@ int main(int argc, char **argv) {
             pthread_mutex_unlock(&g_sd.mu);
             sd_reply("299-Kanti Tiny initialized");
             sd_reply("200 OK INIT");
-        } else if (strcmp(cmd, "SPEAK") == 0 || strcmp(cmd, "CHAR") == 0 || strcmp(cmd, "KEY") == 0) {
+        } else if (strcmp(cmd, "SPEAK") == 0 || strcmp(cmd, "CHAR") == 0 || strcmp(cmd, "KEY") == 0 ||
+                   strcmp(cmd, "SOUND_ICON") == 0) {
+            /* There are no sound files, so a sound icon is read by its name. */
             int kind = cmd[0] == 'K' ? 1 : cmd[0] == 'C' ? 2 : 0;
-            sd_reply("200 OK RECEIVING DATA");
+            sd_reply("202 OK RECEIVING MESSAGE");
             char *text = read_data_block(stdin);
             if (text && text[0]) {
+                /* The server waits for this line before any event. */
+                sd_reply("200 OK SPEAKING");
                 enqueue_speech(&g_sd, text, kind);
             } else {
                 free(text);
-                sd_reply("701 BEGIN");
-                sd_reply("702 END");
+                sd_reply("301 ERROR CANT SPEAK");
             }
-        } else if (strcmp(cmd, "SOUND_ICON") == 0) {
-            sd_reply("200 OK RECEIVING DATA");
-            char *icon = read_data_block(stdin);
-            free(icon);
-            sd_reply("701 BEGIN");
-            sd_reply("702 END");
         } else if (strcmp(cmd, "SET") == 0) {
             sd_reply("203 OK RECEIVING SETTINGS");
             read_kv_block(stdin, &g_sd);
@@ -755,9 +777,15 @@ int main(int argc, char **argv) {
             sd_reply("207 OK RECEIVING LOGLEVEL SETTINGS");
             read_kv_block(stdin, &g_sd);
             sd_reply("203 OK LOGLEVEL SET");
-        } else if (strcmp(cmd, "LIST VOICES") == 0) {
-            sd_reply("200-kanti-tiny\ten\tnone");
-            sd_reply("200 OK VOICE LIST SENT");
+        } else if (strncmp(cmd, "LIST VOICES", 11) == 0) {
+            const char *lang = cmd + 11; /* newer servers ask for one language */
+            while (*lang == ' ') lang++;
+            if (!*lang || strncasecmp(lang, "en", 2) == 0) {
+                sd_reply("200-Kanti Tiny\ten-US\tnone");
+                sd_reply("200 OK VOICE LIST SENT");
+            } else {
+                sd_reply("304 CANT LIST VOICES");
+            }
         } else if (strcmp(cmd, "STOP") == 0) {
             g_sd.stop_flag = 1;
             kill_active_audio(&g_sd);
