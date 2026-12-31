@@ -2,6 +2,8 @@
 
 A small English voice for Orca that speaks offline, 254 KB. It answers at once and stops at once.
 
+![A window that Orca reads aloud with the Kanti voice](preview.png)
+
 **[Hear it](https://kantiai.com/?utm_source=linux&utm_medium=listing)**: type a sentence and listen in your browser.
 
 It is an output module for Speech Dispatcher, so it works in Orca, `spd-say` and every other program that speaks through it. The voice runs on your computer. There is no account and no network request when it speaks.
