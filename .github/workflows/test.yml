@@ -19,7 +19,7 @@ jobs:
         run: |
           mkdir -p /tmp/sdlog; speech-dispatcher -d -t 0 -l 5 -L /tmp/sdlog; sleep 3
           timeout 60 spd-say -O | tee /tmp/modules; grep -qx kanti /tmp/modules
-          parec -d out.monitor --raw --format=s16le --rate=24000 --channels=1 > /tmp/spd.raw & P=$!
+          parec --latency-msec=30 -d out.monitor --raw --format=s16le --rate=24000 --channels=1 > /tmp/spd.raw & P=$!
           timeout 60 spd-say -o kanti -w "Your coffee is ready."
           timeout 60 spd-say -o kanti -r 70 -w "This one is much faster, and it is still easy to understand."
           sleep 1; kill $P; python3 test/heard.py /tmp/spd.raw 2.0
@@ -63,3 +63,16 @@ jobs:
           dnf install -y -q ~/rpmbuild/RPMS/*/speech-dispatcher-kanti-1*.rpm; rpm -ql speech-dispatcher-kanti
       - uses: actions/upload-artifact@v4
         with: { name: fedora, path: ~/rpmbuild/RPMS/*/speech-dispatcher-kanti-1*.rpm }
+  release: # The files that the tests above have just used.
+    if: github.ref_type == 'tag'
+    needs: [ubuntu, arch, fedora]
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: a }
+      - run: |
+          mkdir files; find a/ubuntu-22.04 a/ubuntu-24.04-arm -name "*.deb" -exec cp {} files/ \;; find a/arch a/fedora -type f -exec cp {} files/ \;
+          ls -l files
+          gh release create $GITHUB_REF_NAME files/* --repo $GITHUB_REPOSITORY --title "Kanti Tiny for Speech Dispatcher 1.0.1" --notes "Packages for Debian and Ubuntu (deb), Fedora (rpm) and Arch (zst). Hear the voice: https://kantiai.com/?utm_source=github&utm_medium=listing"
+        env: { GH_TOKEN: "${{ github.token }}" }
