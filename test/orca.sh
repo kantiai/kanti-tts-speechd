@@ -9,7 +9,7 @@ gsettings set org.gnome.desktop.interface toolkit-accessibility true || true
 parec -d out.monitor --raw --format=s16le --rate=24000 --channels=1 > /tmp/orca.raw & P=$!
 orca --replace --debug-file=/tmp/orca.log & O=$!
 sleep 10
-zenity --info --title "Kanti test" --text "The kettle has finished. Your tea is ready." & Z=$!
+python3 "$(dirname "$0")/window.py" & Z=$!
 sleep 12
 import -window root /tmp/orca.png || true
 kill $Z $P; kill $O $X || true
