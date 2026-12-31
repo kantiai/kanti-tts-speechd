@@ -14,7 +14,7 @@ CFLAGS_KANTI = -O3 -std=c99 -ffp-contract=off -I$(LIBC)/include -I$(ROOT)/engine
 all: sd_kanti
 
 sd_kanti: $(SRCS)
-	$(CC) $(CFLAGS_KANTI) $(SRCS) -lm -lpthread -o $@
+	$(CC) $(CFLAGS) $(CFLAGS_KANTI) $(SRCS) $(LDFLAGS) -lm -lpthread -o $@
 
 test: sd_kanti
 	python3 test/test_sd_kanti.py ./sd_kanti $(ROOT)/test/sentences.txt $(ROOT)/test/expected.txt

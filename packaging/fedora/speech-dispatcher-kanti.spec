@@ -28,3 +28,7 @@ python3 test/test_sd_kanti.py ./sd_kanti test/sentences.txt test/expected.txt
 %license LICENSE NOTICE CMUDICT-LICENSE
 %config(noreplace) %{_sysconfdir}/speech-dispatcher/modules/kanti.conf
 %(pkg-config --variable=modulebindir speech-dispatcher)/sd_kanti
+
+%changelog
+* Thu Dec 31 2026 Kanti AI <desk@kantiai.com> - 1.0.1-1
+- First package

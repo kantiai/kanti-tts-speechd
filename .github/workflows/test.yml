@@ -17,21 +17,24 @@ jobs:
           pactl set-default-sink out
       - name: spd-say finds the voice and it reaches the sound card
         run: |
-          spd-say -O | tee /tmp/modules; grep -qx kanti /tmp/modules
+          mkdir -p /tmp/sdlog; speech-dispatcher -d -t 0 -l 5 -L /tmp/sdlog; sleep 3
+          timeout 60 spd-say -O | tee /tmp/modules; grep -qx kanti /tmp/modules
           parec -d out.monitor --raw --format=s16le --rate=24000 --channels=1 > /tmp/spd.raw & P=$!
-          spd-say -o kanti -w "Your coffee is ready."
-          spd-say -o kanti -r 70 -w "This one is much faster, and it is still easy to understand."
+          timeout 60 spd-say -o kanti -w "Your coffee is ready."
+          timeout 60 spd-say -o kanti -r 70 -w "This one is much faster, and it is still easy to understand."
           sleep 1; kill $P; python3 test/heard.py /tmp/spd.raw 2.5
+      - if: failure()
+        run: ps aux | grep -i speech; tail -50 /tmp/sdlog/*
       - name: Orca reads a window with the voice
         run: |
           echo 'DefaultModule kanti' | sudo tee -a /etc/speech-dispatcher/speechd.conf
           killall speech-dispatcher || true
-          dbus-run-session -- sh test/orca.sh
+          timeout 180 dbus-run-session -- sh test/orca.sh
           grep -a -i "tea is ready" /tmp/orca.log | head -3
           python3 test/heard.py /tmp/orca.raw 2
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "${{ matrix.os }}", path: "build/*.deb\n/tmp/orca.*" }
+        with: { name: "${{ matrix.os }}", path: "build/*.deb\n/tmp/orca.*\n/tmp/sdlog" }
   arch:
     runs-on: ubuntu-24.04
     container: archlinux:latest
