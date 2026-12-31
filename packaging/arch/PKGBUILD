@@ -1,0 +1,29 @@
+# Maintainer: Kanti AI <desk@kantiai.com>
+pkgname=speech-dispatcher-kanti
+pkgver=1.0.1
+pkgrel=1
+pkgdesc="Small English voice for Orca and spd-say that speaks offline"
+arch=('x86_64' 'aarch64')
+url="https://github.com/kantiai/kanti-tts-speechd"
+license=('Apache-2.0' 'BSD-2-Clause')
+depends=('speech-dispatcher' 'glibc')
+backup=('etc/speech-dispatcher/modules/kanti.conf')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "kanti-tts-speechd-$pkgver"
+  make
+}
+
+check() {
+  cd "kanti-tts-speechd-$pkgver"
+  python3 test/test_sd_kanti.py ./sd_kanti test/sentences.txt test/expected.txt
+}
+checkdepends=('python')
+
+package() {
+  cd "kanti-tts-speechd-$pkgver"
+  make install DESTDIR="$pkgdir" MODULE_DIR=/usr/lib/speech-dispatcher-modules
+  install -Dm644 LICENSE NOTICE CMUDICT-LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+}
