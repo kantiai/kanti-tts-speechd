@@ -114,14 +114,15 @@ static int exe_in_path(const char *exe) {
 
 static audio_backend resolve_audio_backend_locked(sd_state *sd) {
     const char *m = sd->settings.audio_method;
-    if (strcmp(m, "pipewire") == 0) return AUDIO_PIPEWIRE;
-    if (strcmp(m, "pulse") == 0 || strcmp(m, "pulseaudio") == 0) return AUDIO_PULSE;
-    if (strcmp(m, "alsa") == 0) return AUDIO_ALSA;
+    if (strcmp(m, "pipewire") == 0 && exe_in_path("pw-cat")) return AUDIO_PIPEWIRE;
+    if (strncmp(m, "pulse", 5) == 0 && exe_in_path("paplay")) return AUDIO_PULSE;
+    if (strcmp(m, "alsa") == 0 && exe_in_path("aplay")) return AUDIO_ALSA;
     if (sd->backend_resolved) return sd->resolved_backend;
-    if (exe_in_path("pw-cat")) {
-        sd->resolved_backend = AUDIO_PIPEWIRE;
-    } else if (exe_in_path("paplay")) {
+    /* paplay first: it also plays through PipeWire, and older pw-cat (Ubuntu 22.04) cannot take raw sound. */
+    if (exe_in_path("paplay")) {
         sd->resolved_backend = AUDIO_PULSE;
+    } else if (exe_in_path("pw-cat")) {
+        sd->resolved_backend = AUDIO_PIPEWIRE;
     } else if (exe_in_path("aplay")) {
         sd->resolved_backend = AUDIO_ALSA;
     } else {

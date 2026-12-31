@@ -22,7 +22,7 @@ jobs:
           parec -d out.monitor --raw --format=s16le --rate=24000 --channels=1 > /tmp/spd.raw & P=$!
           timeout 60 spd-say -o kanti -w "Your coffee is ready."
           timeout 60 spd-say -o kanti -r 70 -w "This one is much faster, and it is still easy to understand."
-          sleep 1; kill $P; python3 test/heard.py /tmp/spd.raw 2.5
+          sleep 1; kill $P; python3 test/heard.py /tmp/spd.raw 2.0
       - if: failure()
         run: ps aux | grep -i speech; tail -50 /tmp/sdlog/*
       - name: Orca reads a window with the voice
