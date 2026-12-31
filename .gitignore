@@ -1,0 +1,4 @@
+sd_kanti
+build/
+__pycache__/
+*.pyc
