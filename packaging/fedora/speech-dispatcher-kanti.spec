@@ -1,5 +1,5 @@
 Name:           speech-dispatcher-kanti
-Version:        1.0.2
+Version:        1.0.4
 Release:        1%{?dist}
 Summary:        Small English voice for Orca and spd-say that speaks offline
 License:        Apache-2.0 AND BSD-2-Clause
@@ -30,6 +30,9 @@ python3 test/test_sd_kanti.py ./sd_kanti test/sentences.txt test/expected.txt
 %(pkg-config --variable=modulebindir speech-dispatcher)/sd_kanti
 
 %changelog
+* Fri Jan 01 2027 Kanti AI <desk@kantiai.com> - 1.0.4-1
+- Kanti Tiny 1.0.4: ranges, timers, page counts and fractions are read right
+
 * Fri Jan 01 2027 Kanti AI <desk@kantiai.com> - 1.0.2-1
 - Kanti Tiny 1.0.2: dates, times, prices, units and addresses are read better
 

@@ -13,8 +13,8 @@ It is an output module for Speech Dispatcher, so it works in Orca, `spd-say` and
 1. Download the package for your system from the [latest release](https://github.com/kantiai/kanti-tts-speechd/releases/latest) and install it:
 
    ```sh
-   sudo apt install ./speech-dispatcher-kanti_1.0.2_amd64.deb      # Debian, Ubuntu, Mint
-   sudo dnf install ./speech-dispatcher-kanti-1.0.2-1.*.rpm        # Fedora
+   sudo apt install ./speech-dispatcher-kanti_1.0.4_amd64.deb      # Debian, Ubuntu, Mint
+   sudo dnf install ./speech-dispatcher-kanti-1.0.4-1.*.rpm        # Fedora
    ```
 
 2. Hear it: `spd-say -o kanti "Your coffee is ready."`
