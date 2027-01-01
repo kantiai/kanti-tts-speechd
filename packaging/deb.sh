@@ -18,6 +18,6 @@ Priority: optional
 Homepage: https://kantiai.com/?utm_source=linux&utm_medium=listing
 Description: small English voice for screen readers that speaks offline
  Kanti Tiny as a voice for Orca, spd-say and every other program that
- speaks through Speech Dispatcher. The voice and its engine take 254 KB.
+ speaks through Speech Dispatcher. The voice and its engine take about 0.3 MB.
 C
 dpkg-deb --root-owner-group --build "$D" build/
