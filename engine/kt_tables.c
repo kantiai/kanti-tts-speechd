@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Writes the unpacked weights as text, for -DKT_TABLES='"kt_tables.h"'. "make tables" runs it. */
 #include <stdio.h>
+#define KT_NO_FAST
 #include "kt.c"
 
 int main(void) {

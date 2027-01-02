@@ -1,6 +1,6 @@
 # Maintainer: Kanti AI <desk@kantiai.com>
 pkgname=speech-dispatcher-kanti
-pkgver=1.0.4
+pkgver=1.1.0
 pkgrel=1
 pkgdesc="Small English voice for Orca and spd-say that speaks offline"
 arch=('x86_64' 'aarch64')
