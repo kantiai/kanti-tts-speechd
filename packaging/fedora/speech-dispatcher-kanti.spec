@@ -31,7 +31,7 @@ python3 test/test_sd_kanti.py ./sd_kanti test/sentences.txt test/expected.txt
 
 %changelog
 * Sun Jan 03 2027 Kanti AI <desk@kantiai.com> - 1.1.0-1
-- Kanti Tiny 1.1.1: the same voice, several times faster
+- Kanti Tiny 1.1.2: the same voice, several times faster
 
 * Fri Jan 01 2027 Kanti AI <desk@kantiai.com> - 1.0.4-1
 - Kanti Tiny 1.0.4: ranges, timers, page counts and fractions are read right

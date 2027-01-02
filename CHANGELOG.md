@@ -2,7 +2,7 @@
 
 ## 1.1.0 (3 January 2027)
 
-The voice is now [Kanti Tiny 1.1.1](https://github.com/kantiai/kanti-tts/blob/main/CHANGELOG.md).
+The voice is now [Kanti Tiny 1.1.2](https://github.com/kantiai/kanti-tts/blob/main/CHANGELOG.md).
 
 - **Made several times faster.** On one thread of an Apple M4 the 50 reference sentences, 128.5 seconds of speech, take 0.3 seconds instead of 1.9. Intel, AMD and 64-bit Arm processors all have a fast path, and it is on by itself.
 - It uses about 0.9 MB more memory for that.
